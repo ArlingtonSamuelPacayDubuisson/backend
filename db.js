@@ -1,23 +1,15 @@
-const { Pool } = require('pg');
-require('dotenv').config();
+// db.js
+import mongoose from "mongoose";
 
-const pool = new Pool({
- user: process.env.DB_USER,
- host: process.env.DB_HOST,
- database: process.env.DB_DATABASE,
- password: process.env.DB_PASSWORD,
- port: process.env.DB_PORT,
-});
-
-// Verifica la conexión al iniciar
-pool.connect((err, client, release) => {
- if (err) {
- return console.error('Error adquiriendo cliente', err.stack);
- }
- console.log('Conexión a PostgreSQL establecida exitosamente.');
- client.release();
-});
-
-module.exports = {
- query: (text, params) => pool.query(text, params),
-};
+export async function connectDB(uri) {
+  try {
+    mongoose.set("strictQuery", true);
+    await mongoose.connect(uri, {
+      // opciones modernas por defecto
+    });
+    console.log("✅ MongoDB conectado");
+  } catch (err) {
+    console.error("❌ Error conectando a MongoDB:", err.message);
+    process.exit(1);
+  }
+}
