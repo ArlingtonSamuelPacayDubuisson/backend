@@ -1,32 +1,55 @@
-const db = require('../db');
+// controllers/productController.js
+import Product from "../src/models/Product.js";
 
-// --- CREATE ---
-// Crear un nuevo producto (POST /api/products)
-exports.createProduct = async (req, res) => {
-    const { name, description, price } = req.body;
-    try {
-        const result = await db.query(
-            'INSERT INTO products (name, description, price) VALUES ($1, $2, $3) RETURNING *',
-            [name, description, price]
-        );
-        res.status(201).json(result.rows[0]);
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Error al crear el producto' });
-    }
-}
+export const createProduct = async (req, res) => {
+  try {
+    const { name, cost, category } = req.body;
+    const product = await Product.create({ name, cost, category });
+    res.status(201).json(product);
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+};
 
-exports.getProducts = async (req, res) => { 
-    try {
-        const result = await db.query('SELECT * FROM products');
-        res.status(200).json(result.rows);
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Error al obtener los productos' });
-    }
-}
+export const getProducts = async (_req, res) => {
+  try {
+    const products = await Product.find().populate("category", "name");
+    res.json(products);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+};
 
-// --- READ ---
-// Obtener todos los productos (GET /api/products)
+// ✅ Endpoint 1: Conteo total de productos
+export const countProducts = async (_req, res) => {
+  try {
+    const total = await Product.countDocuments();
+    res.json({ total });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+};
 
+// ✅ Endpoint 2: Sumatoria del costo de todos los productos
+export const sumProductsCost = async (_req, res) => {
+  try {
+    const result = await Product.aggregate([
+      { $group: { _id: null, totalCost: { $sum: "$cost" } } }
+    ]);
+    const totalCost = result[0]?.totalCost ?? 0;
+    res.json({ totalCost });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+};
 
+// Productos por categoría (para la relación 1→N)
+export const getProductsByCategory = async (req, res) => {
+  try {
+    const { categoryId } = req.params;
+    const products = await Product.find({ category: categoryId }).populate("category", "name");
+    res.json(products);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+};
